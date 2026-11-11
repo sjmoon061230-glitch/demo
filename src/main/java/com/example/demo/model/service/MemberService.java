@@ -10,7 +10,10 @@ import org.springframework.security.core.userdetails.*;
 import org.springframework.stereotype.Service;
 import com.example.demo.model.domain.Member;
 import com.example.demo.model.dto.MemberForm;
+import com.example.demo.model.repository.CommentRepository;
 import com.example.demo.model.repository.MemberRepository;
+import com.example.demo.model.repository.PostRepository;
+
 import org.springframework.security.access.prepost.PreAuthorize;
 
 @Service
@@ -21,6 +24,12 @@ public class MemberService implements UserDetailsService {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired // ① 필드 추가
+    private PostRepository postRepository;
+    @Autowired
+    private CommentRepository commentRepository;
+
 
     private static final List<String> ROLES = List.of("USER", "MANAGER", "ADMIN");
 
@@ -93,6 +102,10 @@ public class MemberService implements UserDetailsService {
         Member member = memberRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("회원이 존재하지 않습니다."));
         memberRepository.delete(member);
+    if (postRepository.existsByAuthor(member) || commentRepository.existsByAuthor(member)) {
+    throw new IllegalArgumentException("작성한 글이나 댓글이 있는 회원은 삭제할 수 없습니다.");
+}
+
     }
 
     public Optional<Member> findById(Long id) {
